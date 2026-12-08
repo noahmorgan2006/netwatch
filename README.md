@@ -199,3 +199,12 @@ Only run it on devices you own, and if you're on someone else's network (school,
 Apache License 2.0: free to use, change, share and sell. If you share netwatch or something built on it, include the [NOTICE](NOTICE) file crediting BatchForge Coding Solutions, and mark any files you changed. See [LICENSE](LICENSE).
 
 netwatch v2.0 · © 2026 BatchForge Coding Solutions
+
+<p align="center">
+  <a href="https://batchforge.shutterscorp.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/badge-dark.png">
+      <img src="docs/badge-light.png" alt="Made by BatchForge Coding Solutions" width="293">
+    </picture>
+  </a>
+</p>
