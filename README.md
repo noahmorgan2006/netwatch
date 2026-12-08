@@ -14,7 +14,7 @@ netwatch runs quietly on a computer or Raspberry Pi and checks the connection ev
 | Hub dashboard | Compare report |
 |---|---|
 | [![Hub dashboard](docs/screenshots/hub-dashboard.png)](docs/screenshots/hub-dashboard.png) | [![Compare report](docs/screenshots/hub-compare.png)](docs/screenshots/hub-compare.png) |
-| Every device at a glance: status, readings, outages and a two-day timeline. | Lines devices up side by side to show whether outages hit everyone (upstream) or just one device. |
+| Every device at a glance: status, readings, outages and a two-day timeline. | Lines devices up side by side to show whether outages hit everyone (upstream) or just one device. (Top of the report.) |
 
 | Outage report form (optional) |
 |---|
