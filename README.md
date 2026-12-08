@@ -184,6 +184,6 @@ Only run it on devices you own, and if you're on someone else's network (school,
 
 ## License
 
-MIT: free to use, change and share. Keep the copyright notice. See [LICENSE](LICENSE).
+Apache License 2.0: free to use, change, share and sell. If you share netwatch or something built on it, include the [NOTICE](NOTICE) file crediting BatchForge Coding Solutions, and mark any files you changed. See [LICENSE](LICENSE).
 
 netwatch v2.0 · © 2026 BatchForge Coding Solutions
