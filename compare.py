@@ -342,19 +342,25 @@ def render(devs, groups, common, F, args):
 
     segs = {d.label: an.timeline_segments(d.samples) for d in devs}
     days = sorted(set().union(*[set(s) for s in segs.values()]))[-31:]
+    marks = an.report_marks(an.load_reports(getattr(args, "reports", None)))
     tl = []
     for day in days:
         tl.append(f"<div class='daygrp'><div>{day:%a %b %d}</div>")
         for d in devs:
             tl.append(f"<div class='tl-row'><span class='devlab'>{an.esc(d.label)}</span>{an.strip(segs[d.label].get(day, []))}</div>")
+        if marks:  # a lane under the devices, so reports line up with what each device saw
+            tl.append(f"<div class='tl-row'><span class='devlab' style='color:var(--rep)'>user reports</span>"
+                      f"<div class='tlw'><div class='tl rep-lane'></div>{an.pins(marks.get(day))}</div></div>")
         tl.append("</div>")
     tl.append(an.axis_row().replace("<span></span>", "<span class='devlab'></span>"))
     P.append("<div class='card'><h2>Side-by-side timeline</h2><div class='legend'>"
              "<span><i style='background:var(--ok);opacity:.55'></i>OK</span>"
              "<span><i style='background:var(--slow)'></i>Slow</span>"
              "<span><i style='background:var(--bad)'></i>Down</span>"
-             "<span><i style='background:var(--off)'></i>Not monitoring</span></div>"
-             "<p class='muted'>Red bars lining up across devices = shared outage. Red on one row only = that device's path.</p>"
+             "<span><i style='background:var(--off)'></i>Not monitoring</span>"
+             f"{an.REPORT_KEY if marks else ''}</div>"
+             "<p class='muted'>Red bars lining up across devices = shared outage. Red on one row only = that device's path."
+             f"{' Purple pins = when people reported a problem; check which devices were red at the same spot.' if marks else ''}</p>"
              f"<div class='scroll'><div style='min-width:680px'>{''.join(tl)}</div></div></div>")
 
     pooled_s = [s for d in devs for s in d.samples if covers(common, s["ts"])]
@@ -413,6 +419,7 @@ def main():
     ap.add_argument("--tolerance", type=float, default=30,
                     help="seconds of slack when deciding two outages are the same event (default 30)")
     ap.add_argument("--min-samples", type=int, default=2)
+    ap.add_argument("--reports", help="JSON file of user outage reports to mark on the timeline (the hub passes this)")
     args = ap.parse_args()
     if len(args.dbs) < 2:
         sys.exit("Give at least two databases, e.g.  python compare.py pi.db desktop.db")

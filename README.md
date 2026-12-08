@@ -17,7 +17,7 @@ netwatch runs quietly on a computer or Raspberry Pi and checks the connection ev
 </p>
 
 - **Left: hub dashboard.** Every device at a glance: status, readings, outages and a two-day timeline.
-- **Right: compare report.** Lines devices up side by side to show whether outages hit everyone (upstream) or just one device.
+- **Right: compare report.** Lines devices up side by side to show whether outages hit everyone (upstream) or just one device. Purple pins mark when people sent outage reports.
 
 <p align="center">
   <a href="docs/screenshots/outage-form.png"><img src="docs/screenshots/outage-form.png" width="60%" alt="Outage report form"></a>
@@ -132,6 +132,7 @@ Using Portainer instead? Use `hub/portainer-stack.yml`. The steps are in the top
   - **Close submissions:** the page stays up but says reporting is closed.
   - **Turn off feature:** the page and its dashboard panel disappear completely. Saved reports are kept, and come back if you turn it on again.
   - Network names and place suggestions for the form are set on its admin page.
+  - Every report shows up as a **purple pin** on the timelines (dashboard, device reports and the compare report), so you can see exactly what each device recorded at that moment. Hover a pin for the details.
 
 ### Tips for a useful comparison
 - Use one device on **wired** Ethernet as a baseline. If it drops at the same time as the Wi-Fi devices, the Wi-Fi isn't the problem.
@@ -188,6 +189,10 @@ netwatch only tests its **own** connection, with about the same kind of traffic 
 Only run it on devices you own, and if you're on someone else's network (school, work), check their rules first.
 
 ---
+
+## Star history
+
+[![Star history chart](https://api.star-history.com/svg?repos=noahmorgan2006/netwatch&type=Date)](https://star-history.com/#noahmorgan2006/netwatch&Date)
 
 ## License
 

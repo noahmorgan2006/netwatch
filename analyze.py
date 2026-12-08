@@ -13,6 +13,7 @@ No third-party packages needed.
 import argparse
 import csv
 import html
+import json
 import sqlite3
 import statistics
 import sys
@@ -436,14 +437,50 @@ def timeline_segments(samples):
     return by_day
 
 
-def strip(segs):
+def strip(segs, marks=None):
     order = {"ok": 0, "slow": 1, "bad": 2}
     out = []
     for left, width, cat in sorted(segs, key=lambda x: order[x[2]]):
         if cat != "ok":
             width = max(width, 0.25)
         out.append(f'<i class="{cat}" style="left:{left:.3f}%;width:{width:.3f}%"></i>')
-    return f'<div class="tl">{"".join(out)}</div>'
+    bar = f'<div class="tl">{"".join(out)}</div>'
+    return f'<div class="tlw">{bar}{pins(marks)}</div>' if marks else bar
+
+
+# --- user outage reports (from the hub's public form), drawn as pins on the timelines
+
+def load_reports(path):
+    """JSON list of {happened, ongoing, where, network, symptom}. Missing/bad file = no reports."""
+    if not path:
+        return []
+    try:
+        with open(path, encoding="utf-8") as f:
+            return [r for r in json.load(f) if isinstance(r.get("happened"), (int, float))]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def report_title(r):
+    when = f"{lt(r['happened']):%a %b %d %H:%M}"
+    when += " (reported live)" if r.get("ongoing") else " (approx. time, reported later)"
+    return " · ".join(str(x) for x in ("User report " + when, r.get("where"), r.get("network"), r.get("symptom")) if x)
+
+
+def report_marks(reports):
+    """{date: [(left%, hover text)]}"""
+    out = defaultdict(list)
+    for r in reports:
+        d0 = lt(r["happened"]).replace(hour=0, minute=0, second=0, microsecond=0)
+        out[d0.date()].append(((r["happened"] - d0.timestamp()) / 864, report_title(r)))
+    return out
+
+
+def pins(marks):
+    return "".join(f'<i class="pin" style="left:{left:.3f}%" title="{esc(t)}"></i>' for left, t in marks or [])
+
+
+REPORT_KEY = "<span><i class='pinkey'></i>User outage report (hover for details)</span>"
 
 
 def axis_row():
@@ -451,9 +488,10 @@ def axis_row():
     return f'<div class="tl-row"><span></span><div class="tl-axis">{ticks}</div></div>'
 
 
-def timeline(samples, max_days=31):
+def timeline(samples, max_days=31, marks=None):
     by_day = timeline_segments(samples)
-    rows = [f'<div class="tl-row"><span>{d:%a %b %d}</span>{strip(by_day[d])}</div>'
+    marks = marks or {}
+    rows = [f'<div class="tl-row"><span>{d:%a %b %d}</span>{strip(by_day[d], marks.get(d))}</div>'
             for d in sorted(by_day)[-max_days:]]
     return "".join(rows) + axis_row()
 
@@ -530,8 +568,8 @@ def infra_card(breakdown, unit, note="Outages are attributed to whatever you wer
 
 
 CSS = """
-:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1e;--mute:#6b6b70;--line:#e3e3e0;--ok:#22a06b;--slow:#e2a400;--bad:#dc2626;--off:#ececea;--acc:#2563eb}
-@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--mute:#9a9aa2;--line:#2e2e33;--off:#26262a;--acc:#7aa2ff}}
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1c1c1e;--mute:#6b6b70;--line:#e3e3e0;--ok:#22a06b;--slow:#e2a400;--bad:#dc2626;--off:#ececea;--acc:#2563eb;--rep:#7c3aed}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--mute:#9a9aa2;--line:#2e2e33;--off:#26262a;--acc:#7aa2ff;--rep:#b197fc}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:1100px;margin:0 auto;padding:28px 16px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}
 .sub{color:var(--mute);margin-bottom:22px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
@@ -547,6 +585,11 @@ table.heat td.nodata{background:repeating-linear-gradient(45deg,var(--off),var(-
 .tl{position:relative;flex:1;height:16px;background:var(--off);border-radius:4px;overflow:hidden}.tl i{position:absolute;top:0;bottom:0}
 .tl i.ok{background:var(--ok);opacity:.55}.tl i.slow{background:var(--slow)}.tl i.bad{background:var(--bad)}
 .tl-axis{position:relative;flex:1;height:16px}.tl-axis b{position:absolute;font-size:10px;font-weight:400;color:var(--mute);transform:translateX(-50%)}
+.tlw{position:relative;flex:1;margin-top:13px}.tlw .tl{width:100%}
+.tl i.pin,.tlw i.pin{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--rep);border-radius:2px;cursor:help;z-index:2}
+.tlw i.pin::before{content:"";position:absolute;top:-6px;left:-3.5px;width:10px;height:10px;border-radius:50%;background:var(--rep);box-shadow:0 0 0 2px var(--card)}
+.tl.rep-lane{background:transparent;border:1px dashed var(--line);overflow:visible}
+.legend i.pinkey{width:10px;height:10px;border-radius:50%;background:var(--rep)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:10px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12.5px}
 .types td:first-child{font-weight:600}h3{font-size:14px;margin:16px 0 6px}.muted{color:var(--mute);font-size:13px}
@@ -554,6 +597,7 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 
 
 def render(samples, events, meta, outages, A, F, args):
+    marks = report_marks(load_reports(getattr(args, "reports", None)))
     first, last = lt(samples[0]["ts"]), lt(samples[-1]["ts"])
     up = 1 - A["bad_total"] / A["mon_total"] if A["mon_total"] else 1
     P = [f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -576,8 +620,9 @@ def render(samples, events, meta, outages, A, F, args):
              "<span><i style='background:var(--ok);opacity:.55'></i>OK</span>"
              "<span><i style='background:var(--slow)'></i>Slow</span>"
              "<span><i style='background:var(--bad)'></i>Down</span>"
-             "<span><i style='background:var(--off)'></i>Not monitoring</span></div>"
-             f"<div class='scroll'><div style='min-width:640px'>{timeline(samples)}</div></div></div>")
+             "<span><i style='background:var(--off)'></i>Not monitoring</span>"
+             f"{REPORT_KEY if marks else ''}</div>"
+             f"<div class='scroll'><div style='min-width:640px'>{timeline(samples, marks=marks)}</div></div></div>")
 
     P.append("<div class='card'><h2>When it goes down (% of monitored time down)</h2>"
              "<p class='muted'>Normalized by how long you were actually monitoring each slot, so a laptop that's "
@@ -650,6 +695,7 @@ def main():
     ap.add_argument("--csv", default="outages.csv")
     ap.add_argument("--min-samples", type=int, default=2,
                     help="consecutive failed samples that count as an outage (default 2)")
+    ap.add_argument("--reports", help="JSON file of user outage reports to mark on the timeline (the hub passes this)")
     args = ap.parse_args()
 
     samples, events, meta = load(args.db)

@@ -65,7 +65,29 @@ OUTAGE_FORM_DEFAULT = os.environ.get("OUTAGE_FORM", "0").strip().lower() in ("1"
 MODE = "hub"
 NODE = {}                # node mode: {"label", "db", "hub"}
 REFRESH = 30             # dashboard auto-refresh, seconds
-FOOTER = "<p class='muted' style='text-align:center;margin-top:28px;font-size:12px'>netwatch v2.0 · BatchForge Coding Solutions</p>"
+FOOTER = ("<p class='muted' style='text-align:center;margin-top:28px;font-size:12px'>netwatch v2.0 · "
+          "BatchForge Coding Solutions · <a href='/about'>About</a></p>")
+REPO_URL = "https://github.com/noahmorgan2006/netwatch"
+
+# "Made by" badge (auto light/dark), from batchforge's badge copier
+BADGE = """<style>
+  .bcs-badge-wrap { display:flex; justify-content:center; padding:18px 16px 24px; box-sizing:border-box; width:100%; }
+  .bcs-badge { display:inline-flex; align-items:center; gap:12px; border-radius:10px; padding:10px 16px; flex-wrap:nowrap; max-width:100%; box-sizing:border-box; background:#fff; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+  @media (prefers-color-scheme: dark) {
+    .bcs-badge { background:#16213a; border:1px solid #2a3a55; box-shadow:none; }
+  }
+</style>
+<div class="bcs-badge-wrap">
+  <a href="https://batchforge.shutterscorp.com" target="_blank" style="text-decoration:none;max-width:100%">
+    <div class="bcs-badge">
+      <img src="https://shutterscorp.com/assets/bcs-notext.png" alt="BatchForge Coding Solutions" style="height:32px;width:auto;object-fit:contain;flex-shrink:0">
+      <div style="line-height:1.5;text-align:left;min-width:0">
+        <div style="font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#3a9fd6;font-family:'Outfit',sans-serif;white-space:nowrap">Made by</div>
+        <div style="font-size:13px;font-weight:700;color:#f97316;font-family:'Outfit',sans-serif;white-space:nowrap">BatchForge Coding Solutions</div>
+      </div>
+    </div>
+  </a>
+</div>"""
 
 _lock = threading.RLock()        # guards all sqlite access in this process
 _report_lock = threading.Lock()
@@ -166,6 +188,11 @@ def report(kind, label=None, chosen=None):
             cmd = [python_exe(), os.path.join(HERE, "compare.py"), *dbs, "-o", out, "--csv", csv]
         else:
             cmd = [python_exe(), os.path.join(HERE, "analyze.py"), "-d", db_path(label), "-o", out, "--csv", csv]
+        if form_on():  # mark user outage reports on the report's timelines
+            rep_file = os.path.join(REPORTS, "user_reports.json")
+            with open(rep_file, "w", encoding="utf-8") as f:
+                json.dump(report_dicts(), f)
+            cmd += ["--reports", rep_file]
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, cwd=HERE,
                            creationflags=0x08000000 if os.name == "nt" else 0)  # no console window on Windows
         if r.returncode != 0:
@@ -248,8 +275,12 @@ def device_card(label, now):
         out24 = sum(1 for o in outs if o["start"] > now - 86400)
         down24 = sum(o["dur"] for o in outs if o["start"] > now - 86400)
         segs = an.timeline_segments(recent)
-        strips = "".join(f"<div class='tl-row'><span>{d:%a %b %d}</span>{an.strip(segs[d])}</div>"
-                         for d in sorted(segs)[-2:]) + an.axis_row()
+        days = sorted(segs)[-2:]
+        marks = an.report_marks(report_dicts(since=now - 3 * 86400)) if form_on() else {}
+        strips = "".join(f"<div class='tl-row'><span>{d:%a %b %d}</span>{an.strip(segs[d], marks.get(d))}</div>"
+                         for d in days) + an.axis_row()
+        if any(marks.get(d) for d in days):
+            strips += f"<div class='legend' style='margin:8px 0 0'>{an.REPORT_KEY}</div>"
 
     clock = "-" if offset is None else f"{offset:+.1f}s"
     clock_warn = offset is not None and abs(offset) > 5
@@ -314,6 +345,23 @@ def page(title, body):
     return (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<meta http-equiv='refresh' content='{REFRESH}'><title>{an.esc(title)}</title><style>{an.CSS}{DASH_CSS}</style>"
             f"</head><body><main>{body}{FOOTER}</main></body></html>")
+
+
+def about_page():
+    back = "<p><a href='/'>← Back</a></p>"
+    where = ("This is the <b>hub</b>: it collects data from every netwatch node that sends to it."
+             if MODE == "hub" else "This is a <b>node</b>: it checks and logs its own connection.")
+    body = f"""{back}<h1>About netwatch</h1><div class='sub'>version 2.0</div>
+<div class='card'>{BADGE}
+<p>netwatch keeps an eye on a network connection and records every drop, so you can see when it goes down
+and what broke: the Wi-Fi, the IP address (DHCP), the local router, the internet link beyond it, or DNS.</p>
+<p>{where}</p>
+<p>It only tests its own connection, about the same kind of traffic a phone sends to check it's online.
+It never scans the network or looks at anyone else's traffic.</p>
+<p class='muted'>Source code, setup guide and updates: <a href='{REPO_URL}' target='_blank'>{REPO_URL}</a><br>
+Licensed under the Apache License 2.0 · © 2026 BatchForge Coding Solutions</p></div>"""
+    return (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>About netwatch</title><style>{an.CSS}{DASH_CSS}</style></head><body><main>{body}</main></body></html>")
 
 
 def node_dashboard():
@@ -554,6 +602,13 @@ def submit_outage(form, ip):
     return "ok", None
 
 
+def report_dicts(since=0):
+    """User reports in the shape the timeline pins use (see analyze.load_reports)."""
+    return [{"happened": r["happened"], "ongoing": r["ongoing"], "network": net_name(r["network"]),
+             "where": ", ".join(x for x in (r["building"], r["room"]) if x), "symptom": r["symptom"]}
+            for r in all_reports() if r["happened"] >= since]
+
+
 def all_reports():
     with _lock:
         return [dict(r) for r in ur_db().execute("SELECT * FROM reports ORDER BY happened DESC")]
@@ -789,6 +844,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path == "/healthz":
             return self.send(200, "ok", "text/plain")
+        if path == "/about":
+            return self.send(200, about_page())
         if path == "/outage":
             if form_on():
                 return self.send(200, outage_form())
