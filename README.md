@@ -190,9 +190,11 @@ Only run it on devices you own, and if you're on someone else's network (school,
 
 ---
 
+<!-- Star history chart - hidden for now. Remove these comment markers to show it again.
 ## Star history
 
 [![Star history chart](https://api.star-history.com/svg?repos=noahmorgan2006/netwatch&type=Date)](https://star-history.com/#noahmorgan2006/netwatch&Date)
+-->
 
 ## License
 
