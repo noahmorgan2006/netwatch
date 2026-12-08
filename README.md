@@ -5,6 +5,22 @@ netwatch v2.0 · made by BatchForge Coding Solutions
 
 netwatch runs quietly on a computer or Raspberry Pi and checks the connection every few seconds. It keeps a log of every drop, works out what broke each time, and shows it all on a web page. Use it to back up "the Wi-Fi keeps cutting out" with real times and causes.
 
+![The status page on one device](docs/screenshots/node-page.png)
+
+## Screenshots
+
+<sub>All screenshots use example data from three test devices.</sub>
+
+| Hub dashboard | Compare report |
+|---|---|
+| [![Hub dashboard](docs/screenshots/hub-dashboard.png)](docs/screenshots/hub-dashboard.png) | [![Compare report](docs/screenshots/hub-compare.png)](docs/screenshots/hub-compare.png) |
+| Every device at a glance: status, readings, outages and a two-day timeline. | Lines devices up side by side to show whether outages hit everyone (upstream) or just one device. |
+
+| Outage report form (optional) |
+|---|
+| [![Outage form](docs/screenshots/outage-form.png)](docs/screenshots/outage-form.png) |
+| A public page where anyone can report a problem. Each report is matched against what the devices saw. |
+
 ## What it checks
 
 Every ~5 seconds:
@@ -166,4 +182,8 @@ Only run it on devices you own, and if you're on someone else's network (school,
 
 ---
 
-netwatch v2.0 · © BatchForge Coding Solutions
+## License
+
+MIT: free to use, change and share. Keep the copyright notice. See [LICENSE](LICENSE).
+
+netwatch v2.0 · © 2026 BatchForge Coding Solutions
