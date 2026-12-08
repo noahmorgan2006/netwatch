@@ -1,0 +1,19 @@
+# data and generated reports
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+reports/
+report.html
+outages.csv
+compare.html
+compare.csv
+hub/data/
+install.log
+
+# python
+__pycache__/
+*.pyc
+
+# local settings with real passwords/tokens
+netwatch.local.conf

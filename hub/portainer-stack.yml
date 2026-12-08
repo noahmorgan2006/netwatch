@@ -1,0 +1,41 @@
+# netwatch hub - Portainer stack (Stacks > Add stack > Web editor)
+#
+# Put these files on the Docker host first, in /opt/netwatch-hub/app/ :
+#   netwatch.py, server.py, analyze.py, compare.py
+# Data is kept in /opt/netwatch-hub/data/.
+#
+# Then add these under "Environment variables" in Portainer:
+#   HUB_TOKEN      long random string (openssl rand -hex 32) - nodes use it to upload
+#   DASH_PASSWORD  dashboard password
+# Optional: DASH_USER (default admin), TZ (default UTC), OUTAGE_FORM (1 = on), OUTAGE_NETWORKS
+
+services:
+  netwatch-hub:
+    image: python:3.12-slim
+    container_name: netwatch-hub
+    restart: unless-stopped
+    working_dir: /app
+    command: ["python", "/app/server.py"]
+    ports:
+      - "8088:8088"
+    environment:
+      HUB_TOKEN: ${HUB_TOKEN:?set HUB_TOKEN in the stack's environment variables}
+      DASH_USER: ${DASH_USER:-admin}
+      DASH_PASSWORD: ${DASH_PASSWORD:?set DASH_PASSWORD in the stack's environment variables}
+      TZ: ${TZ:-UTC}
+      OUTAGE_FORM: ${OUTAGE_FORM:-0}
+      OUTAGE_NETWORKS: ${OUTAGE_NETWORKS:-}
+      REPORTS_DEFAULT_OPEN: "1"
+      DATA_DIR: /data
+      PORT: "8088"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - /opt/netwatch-hub/app:/app:ro
+      - /opt/netwatch-hub/data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/healthz', timeout=3)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

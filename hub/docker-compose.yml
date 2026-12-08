@@ -1,0 +1,22 @@
+# netwatch hub
+# 1. Change the values marked CHANGE below.
+# 2. From this hub/ folder:  docker compose up -d --build
+# 3. Open http://<this-server>:8088  (put it behind HTTPS if it's reachable from the internet)
+services:
+  netwatch-hub:
+    build:
+      context: ..
+      dockerfile: hub/Dockerfile
+    container_name: netwatch-hub
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      HUB_TOKEN: "CHANGE-me-long-random-string"   # nodes use this to upload (openssl rand -hex 32)
+      DASH_USER: "admin"
+      DASH_PASSWORD: "CHANGE-me"                  # login for the dashboard
+      TZ: "UTC"                                   # your time zone, e.g. America/New_York
+      OUTAGE_FORM: "0"                            # 1 = public "report an outage" page at /outage
+      OUTAGE_NETWORKS: ""                         # network names for that form, e.g. "MyWiFi,MyWiFi-Guest"
+    volumes:
+      - ./data:/data
