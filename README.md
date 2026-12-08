@@ -11,15 +11,19 @@ netwatch runs quietly on a computer or Raspberry Pi and checks the connection ev
 
 <sub>All screenshots use example data from three test devices.</sub>
 
-| Hub dashboard | Compare report |
-|---|---|
-| [![Hub dashboard](docs/screenshots/hub-dashboard.png)](docs/screenshots/hub-dashboard.png) | [![Compare report](docs/screenshots/hub-compare.png)](docs/screenshots/hub-compare.png) |
-| Every device at a glance: status, readings, outages and a two-day timeline. | Lines devices up side by side to show whether outages hit everyone (upstream) or just one device. (Top of the report.) |
+<p align="center">
+  <a href="docs/screenshots/hub-dashboard.png"><img src="docs/screenshots/hub-dashboard.png" width="49%" alt="Hub dashboard"></a>
+  <a href="docs/screenshots/hub-compare.png"><img src="docs/screenshots/hub-compare.png" width="49%" alt="Compare report"></a>
+</p>
 
-| Outage report form (optional) |
-|---|
-| [![Outage form](docs/screenshots/outage-form.png)](docs/screenshots/outage-form.png) |
-| A public page where anyone can report a problem. Each report is matched against what the devices saw. |
+**Left: hub dashboard.** Every device at a glance: status, readings, outages and a two-day timeline.
+**Right: compare report.** Lines devices up side by side to show whether outages hit everyone (upstream) or just one device.
+
+<p align="center">
+  <a href="docs/screenshots/outage-form.png"><img src="docs/screenshots/outage-form.png" width="60%" alt="Outage report form"></a>
+</p>
+
+**Outage report form (optional).** A public page where anyone can report a problem. Each report is matched against what the devices saw.
 
 ## What it checks
 
