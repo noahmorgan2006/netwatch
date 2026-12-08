@@ -16,7 +16,7 @@ services:
       DASH_USER: "admin"
       DASH_PASSWORD: "CHANGE-me"                  # login for the dashboard
       TZ: "UTC"                                   # your time zone, e.g. America/New_York
-      OUTAGE_FORM: "0"                            # 1 = public "report an outage" page at /outage
+      OUTAGE_FORM: "0"                            # 1 = outage report page starts on (also switchable on the dashboard)
       OUTAGE_NETWORKS: ""                         # network names for that form, e.g. "MyWiFi,MyWiFi-Guest"
     volumes:
       - ./data:/data

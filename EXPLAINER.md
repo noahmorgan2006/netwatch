@@ -143,12 +143,13 @@ One file, `http.server` based, with two modes:
 |---|---|---|---|
 | POST | `/api/ingest` | `Bearer HUB_TOKEN` | gzip JSON `{device, sent_at, meta, samples[], events[]}` → `{ok, stored, hub_samples, clock_offset}` |
 | GET | `/healthz` | none | liveness |
-| GET/POST | `/outage` | none | public outage-report form (only when `OUTAGE_FORM=1`) |
+| GET/POST | `/outage` | none | public outage-report form (only while the feature is on) |
 | GET | `/` | basic auth | dashboard: one card per node, plus the reports card when the form is on |
 | GET | `/report/compare[?devices=a,b]` | basic auth | runs `compare.py` on nodes active in the last 7 days (or the chosen ones) |
 | GET | `/report/<name>` | basic auth | runs `analyze.py` for one node |
 | GET | `/download/<name>.db` | basic auth | consistent DB snapshot |
 | GET | `/admin/reports`, `/admin/reports.csv` | basic auth | submitted outage reports, each cross-checked against every node ±10 min |
+| POST | `/admin/feature` | basic auth + CSRF token | switch the whole outage report feature on/off (`form_enabled` in settings; `OUTAGE_FORM` is only the starting value) |
 | POST | `/admin/toggle`, `/admin/settings`, `/admin/reports/delete` | basic auth + CSRF token | open/close the form, edit network names and place suggestions, delete a report |
 
 **Details:**

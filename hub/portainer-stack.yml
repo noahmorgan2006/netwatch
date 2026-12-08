@@ -7,7 +7,8 @@
 # Then add these under "Environment variables" in Portainer:
 #   HUB_TOKEN      long random string (openssl rand -hex 32) - nodes use it to upload
 #   DASH_PASSWORD  dashboard password
-# Optional: DASH_USER (default admin), TZ (default UTC), OUTAGE_FORM (1 = on), OUTAGE_NETWORKS
+# Optional: DASH_USER (default admin), TZ (default UTC), OUTAGE_FORM (1 = report page starts on;
+#           you can also switch it on/off from the dashboard), OUTAGE_NETWORKS
 
 services:
   netwatch-hub:

@@ -124,7 +124,10 @@ Using Portainer instead? Use `hub/portainer-stack.yml`. The steps are in the top
 
 **The hub dashboard**
 - **Compare devices:** with 2+ devices, shows whether outages hit everyone at once (the problem is upstream) or just one (that device's Wi-Fi or connection).
-- **Outage report form (optional):** set `OUTAGE_FORM: "1"` to add a public page at `/outage` where anyone can report a problem. Each report is matched against what your devices saw at that time. You can open or close the form, and set the network names and places it suggests, from the dashboard.
+- **Outage report form (optional, off by default):** a public page at `/outage` where anyone can report a problem. Each report is matched against what your devices saw at that time. Turn it on or off with the button on the dashboard, or have it start on with `OUTAGE_FORM: "1"`.
+  - **Close submissions:** the page stays up but says reporting is closed.
+  - **Turn off feature:** the page and its dashboard panel disappear completely. Saved reports are kept, and come back if you turn it on again.
+  - Network names and place suggestions for the form are set on its admin page.
 
 ### Tips for a useful comparison
 - Use one device on **wired** Ethernet as a baseline. If it drops at the same time as the Wi-Fi devices, the Wi-Fi isn't the problem.

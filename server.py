@@ -18,7 +18,8 @@ Hub environment variables:
   DASH_USER / DASH_PASSWORD  login for the dashboard and reports (strongly recommended)
   DATA_DIR                   default /data
   PORT                       default 8088
-  OUTAGE_FORM                "1" to turn on the public "report an outage" form (default off)
+  OUTAGE_FORM                "1" = public "report an outage" feature starts on (default off).
+                             It can be switched on/off from the dashboard afterwards.
   REPORTS_DEFAULT_OPEN       "1" (default) or "0": whether that form starts open
 """
 
@@ -58,7 +59,7 @@ LABEL_RE = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
 MAX_BODY = 32 * 1024 * 1024
 REPORT_TTL = 60          # seconds a generated report is reused
 STALE = 180              # seconds without data before a device shows as not reporting
-OUTAGE_FORM = os.environ.get("OUTAGE_FORM", "0").strip().lower() in ("1", "yes", "true", "on")
+OUTAGE_FORM_DEFAULT = os.environ.get("OUTAGE_FORM", "0").strip().lower() in ("1", "yes", "true", "on")
 
 # "hub" = control server (default). "node" = one netwatch node's own read-only page; set by start_node_page().
 MODE = "hub"
@@ -337,7 +338,7 @@ def dashboard():
     return page("netwatch hub",
                 f"<div class='top'><div><h1>netwatch hub</h1><div class='sub'>{len(devs)} node(s) · "
                 f"updated {datetime.now():%b %d %H:%M:%S} · refreshes every {REFRESH}s</div></div>{cmp_btn}</div>"
-                f"{reports_card() if OUTAGE_FORM else ''}<div class='devs'>{cards}</div>")
+                f"{reports_card() if form_on() else feature_off_card()}<div class='devs'>{cards}</div>")
 
 
 
@@ -359,7 +360,8 @@ SYMPTOMS = ["Completely disconnected from Wi-Fi", "Connected, but no internet", 
 
 
 def settings():
-    default = {"reports_open": os.environ.get("REPORTS_DEFAULT_OPEN", "1") != "0", "buildings": [],
+    default = {"form_enabled": OUTAGE_FORM_DEFAULT,
+               "reports_open": os.environ.get("REPORTS_DEFAULT_OPEN", "1") != "0", "buildings": [],
                "networks": [n.strip()[:40] for n in os.environ.get("OUTAGE_NETWORKS", "").split(",") if n.strip()]}
     try:
         with open(SETTINGS_FILE) as f:
@@ -376,6 +378,11 @@ def net_options(st=None):
 
 def net_name(k):
     return dict(net_options()).get(k) or LEGACY_NETS.get(k, k)
+
+
+def form_on():
+    """Is the outage report feature switched on? (hub only)"""
+    return MODE == "hub" and bool(settings().get("form_enabled"))
 
 
 def save_settings(st):
@@ -552,6 +559,23 @@ def all_reports():
         return [dict(r) for r in ur_db().execute("SELECT * FROM reports ORDER BY happened DESC")]
 
 
+BTN = "style='border:0;cursor:pointer;font:inherit;font-weight:600'"
+BTN_PLAIN = ("style='cursor:pointer;font:inherit;font-size:13px;background:none;border:1px solid var(--line);"
+             "color:var(--mute);border-radius:8px;padding:6px 10px'")
+
+
+def feature_form(label, plain=False):
+    return (f"<form method='post' action='/admin/feature' style='margin:0'><input type='hidden' name='csrf' value='{CSRF}'>"
+            f"<button class='{'' if plain else 'btn'}' {BTN_PLAIN if plain else BTN}>{label}</button></form>")
+
+
+def feature_off_card():
+    return ("<div class='card'><div class='top'><div><h2 style='margin:0'>User outage reports "
+            "<span class='badge stale'>OFF</span></h2><p class='muted' style='margin:6px 0 0'>Turn this on to get a public "
+            "page at /outage where people can report problems. Each report gets matched against what your nodes saw.</p>"
+            f"</div>{feature_form('Turn on')}</div></div>")
+
+
 def reports_card():
     st = settings()
     reps = all_reports()
@@ -559,11 +583,14 @@ def reports_card():
     state = "<span class='badge ok'>OPEN</span>" if st["reports_open"] else "<span class='badge stale'>CLOSED</span>"
     btn = "Close submissions" if st["reports_open"] else "Open submissions"
     return (f"<div class='card'><div class='top'><h2 style='margin:0'>User outage reports {state}</h2>"
+            f"<div style='display:flex;gap:8px;align-items:center'>"
             f"<form method='post' action='/admin/toggle' style='margin:0'><input type='hidden' name='csrf' value='{CSRF}'>"
-            f"<button class='btn' style='border:0;cursor:pointer;font:inherit;font-weight:600'>{btn}</button></form></div>"
+            f"<button class='btn' {BTN}>{btn}</button></form>{feature_form('Turn off feature', plain=True)}</div></div>"
             f"<p class='muted'>{len(reps)} total · {week} in the last 7 days · public form at <a href='/outage'>/outage</a> "
             f"(no password){'' if st['reports_open'] else ' - currently showing a closed notice'}</p>"
-            "<p class='links'><a href='/admin/reports'>View reports</a> · <a href='/admin/reports.csv'>Download CSV</a></p></div>")
+            "<p class='links'><a href='/admin/reports'>View reports</a> · <a href='/admin/reports.csv'>Download CSV</a></p>"
+            "<p class='muted' style='font-size:12px'>Close submissions = the page stays up but shows a closed notice. "
+            "Turn off feature = the page and this panel go away (saved reports are kept).</p></div>")
 
 
 def reports_page():
@@ -700,9 +727,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if MODE == "node":
             return self.send(405, "This page is read-only.", "text/plain")
-        if path in ("/outage",) or path.startswith("/admin/"):
-            if not OUTAGE_FORM:
-                return self.send(404, "Not found", "text/plain")
+        if (path == "/outage" or path.startswith("/admin/")) and path != "/admin/feature" and not form_on():
+            return self.send(404, "Not found", "text/plain")
         if path == "/outage":
             try:
                 form = self.read_form()
@@ -721,6 +747,10 @@ class Handler(BaseHTTPRequestHandler):
             if not hmac.compare_digest((form.get("csrf", [""])[0]).encode(), CSRF.encode()):
                 return self.send(403, "Expired page - go back, refresh, and try again.", "text/plain")
             st = settings()
+            if path == "/admin/feature":
+                st["form_enabled"] = not st.get("form_enabled")
+                save_settings(st)
+                return self.redirect("/")
             if path == "/admin/toggle":
                 st["reports_open"] = not st["reports_open"]
                 save_settings(st)
@@ -760,7 +790,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             return self.send(200, "ok", "text/plain")
         if path == "/outage":
-            if OUTAGE_FORM and MODE == "hub":
+            if form_on():
                 return self.send(200, outage_form())
             return self.send(404, "Not found", "text/plain")
         if not self.dash_ok():
@@ -768,7 +798,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self.send(200, dashboard())
-            if path.startswith("/admin/") and not (OUTAGE_FORM and MODE == "hub"):
+            if path.startswith("/admin/") and not form_on():
                 return self.send(404, "Not found", "text/plain")
             if path == "/admin/reports":
                 return self.send(200, reports_page())
@@ -818,7 +848,7 @@ def main():
         print("WARNING: HUB_TOKEN is not set - uploads will be refused.", flush=True)
     if not DASH_PASS:
         print("WARNING: DASH_PASSWORD is not set - the dashboard is open to anyone who can reach it.", flush=True)
-    print(f"netwatch hub on :{PORT}, data in {DATA}, outage form {'on' if OUTAGE_FORM else 'off'}", flush=True)
+    print(f"netwatch hub on :{PORT}, data in {DATA}, outage reports {'on' if form_on() else 'off'}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 
